@@ -1,6 +1,6 @@
 /**
  * @file dlpl_pke.h
- * @brief DLPL-DH Public Key Encryption scheme
+ * @brief DLPL Public Key Encryption scheme
  */
 
 #ifndef DLPL_PKE_H

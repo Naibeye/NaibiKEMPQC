@@ -1,4 +1,4 @@
-# DLPL-DH PKE - C Implementation Makefile
+# DLPL PKE - C Implementation Makefile
 # Optimized post-quantum public key encryption
 
 CC ?= gcc
@@ -169,7 +169,7 @@ toy: clean all
 # Print configuration
 .PHONY: info
 info:
-	@echo "DLPL-DH PKE C Implementation"
+	@echo "DLPL PKE C Implementation"
 	@echo "============================"
 	@echo "Compiler: $(CC)"
 	@echo "CFLAGS:   $(CFLAGS)"
@@ -180,7 +180,7 @@ info:
 # Help
 .PHONY: help
 help:
-	@echo "DLPL-DH PKE Build System"
+	@echo "DLPL PKE Build System"
 	@echo "========================"
 	@echo ""
 	@echo "Targets:"

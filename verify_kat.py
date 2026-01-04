@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
-Verify CAVP/KAT test vectors for DLPL-DH KEM
+Verify CAVP/KAT test vectors for DLPL KEM
 
 This script reads the generated KAT files and verifies:
 1. PKE encrypt/decrypt consistency
 2. KEM encaps/decaps consistency
 3. JSON format parsing
 
-Supports all security levels: L1 (k=2), L3 (k=3), L5 (k=4)
+Supports all security levels:
+  L1: n=128, k=2 (DLPL-256)
+  L3: n=256, k=2 (DLPL-512)
+  L5: n=256, k=3 (DLPL-768)
 """
 
 import os
@@ -15,34 +18,39 @@ import json
 import hashlib
 from pathlib import Path
 
-# Parameters matching C implementation with Kyber-style bit-packing
-# q = 7681, n = 256, LOGQ = 13 bits
-# poly_bytes = (n * LOGQ + 7) // 8 = (256 * 13 + 7) // 8 = 416 bytes
-
-N = 256
+# Common parameters
 Q = 7681
 LOGQ = 13
-POLY_BYTES = (N * LOGQ + 7) // 8  # 416 bytes per polynomial
 
-# Security level configurations
+# Security level configurations with correct n and k
+# Updated to match C implementation parameters
 LEVELS = {
-    'L1': {'k': 2, 'name': 'DLPL-256'},
-    'L3': {'k': 3, 'name': 'DLPL-384'},
-    'L5': {'k': 4, 'name': 'DLPL-1024'},
+    'L1': {'n': 128, 'k': 2, 'name': 'DLPL-256'},
+    'L3': {'n': 256, 'k': 2, 'name': 'DLPL-512'},
+    'L5': {'n': 256, 'k': 3, 'name': 'DLPL-768'},
 }
 
-def get_sizes(k):
-    """Calculate key/ciphertext sizes for given k parameter"""
+def get_poly_bytes(n):
+    """Calculate poly bytes for given n"""
+    return (n * LOGQ + 7) // 8
+
+def get_sizes(n, k):
+    """Calculate key/ciphertext sizes for given n, k parameters"""
+    poly_bytes = get_poly_bytes(n)
+    
     # PKE sizes
-    pk_bytes = 2 * k * k * POLY_BYTES      # A and t matrices: 2 * k² * poly_bytes
-    sk_pke_bytes = 2 * k * POLY_BYTES      # s and e vectors: 2 * k * poly_bytes
-    ct_bytes = k * k * POLY_BYTES + 32     # u matrix + v hash: k² * poly_bytes + 32
+    pk_bytes = 2 * k * k * poly_bytes      # A and t matrices: 2 * k² * poly_bytes
+    sk_pke_bytes = 2 * k * poly_bytes      # s and e vectors: 2 * k * poly_bytes
+    ct_bytes = k * k * poly_bytes + 32     # u matrix + v hash: k² * poly_bytes + 32
     
     # KEM sizes (includes pk, z, and h(pk) in secret key)
     sk_kem_bytes = sk_pke_bytes + pk_bytes + 64  # sk_pke + pk + z(32) + h_pk(32)
     ss_bytes = 32
     
     return {
+        'n': n,
+        'k': k,
+        'poly_bytes': poly_bytes,
         'pk': pk_bytes,
         'sk_pke': sk_pke_bytes,
         'sk_kem': sk_kem_bytes,
@@ -51,8 +59,8 @@ def get_sizes(k):
     }
 
 # Default to L1 for backwards compatibility
-K = 2
-sizes = get_sizes(K)
+L1_config = LEVELS['L1']
+sizes = get_sizes(L1_config['n'], L1_config['k'])
 PK_BYTES = sizes['pk']
 SK_BYTES = sizes['sk_pke']
 CT_BYTES = sizes['ct']
@@ -97,10 +105,10 @@ def parse_pke_kat(filename):
 def detect_security_level(pk_len):
     """Detect security level from public key size"""
     for level, config in LEVELS.items():
-        sizes = get_sizes(config['k'])
+        sizes = get_sizes(config['n'], config['k'])
         if sizes['pk'] == pk_len:
-            return level, config['k']
-    return None, None
+            return level, config['n'], config['k']
+    return None, None, None
 
 
 def verify_kem_vectors(vectors):
@@ -136,17 +144,18 @@ def verify_kem_vectors(vectors):
         
         # Detect security level from pk size
         if detected_level is None:
-            level, k = detect_security_level(pk_len)
+            level, n, k = detect_security_level(pk_len)
             if level:
                 detected_level = level
-                sizes = get_sizes(k)
-                print(f"  Detected security level: {level} (k={k})")
+                sizes = get_sizes(n, k)
+                print(f"  Detected security level: {level} (n={n}, k={k})")
                 print(f"  Expected sizes: PK={sizes['pk']}, SK(KEM)={sizes['sk_kem']}, CT={sizes['ct']}")
         
         # Get expected sizes for detected level
         if detected_level:
+            n = LEVELS[detected_level]['n']
             k = LEVELS[detected_level]['k']
-            sizes = get_sizes(k)
+            sizes = get_sizes(n, k)
             exp_pk = sizes['pk']
             exp_sk = sizes['sk_kem']
             exp_ct = sizes['ct']
@@ -225,17 +234,18 @@ def verify_pke_vectors(vectors):
         
         # Detect security level from pk size
         if detected_level is None:
-            level, k = detect_security_level(pk_len)
+            level, n, k = detect_security_level(pk_len)
             if level:
                 detected_level = level
-                sizes = get_sizes(k)
-                print(f"  Detected security level: {level} (k={k})")
+                sizes = get_sizes(n, k)
+                print(f"  Detected security level: {level} (n={n}, k={k})")
                 print(f"  Expected sizes: PK={sizes['pk']}, SK(PKE)={sizes['sk_pke']}, CT={sizes['ct']}")
         
         # Get expected sizes for detected level
         if detected_level:
+            n = LEVELS[detected_level]['n']
             k = LEVELS[detected_level]['k']
-            sizes = get_sizes(k)
+            sizes = get_sizes(n, k)
             exp_pk = sizes['pk']
             exp_sk = sizes['sk_pke']
             exp_ct = sizes['ct']
@@ -318,18 +328,18 @@ def main():
     base_dir = Path(__file__).parent / 'c_src'
     
     print("=" * 60)
-    print("DLPL-DH KAT Verification")
+    print("DLPL KAT Verification")
     print("=" * 60)
     
     # Print expected sizes for all levels
     print("\nExpected sizes (Kyber-style 13-bit encoding):")
-    print(f"  poly_bytes = {POLY_BYTES} bytes (n={N}, LOGQ={LOGQ})")
     print()
     for level, config in LEVELS.items():
+        n = config['n']
         k = config['k']
-        sizes = get_sizes(k)
-        print(f"  {level} (k={k}): PK={sizes['pk']}B, SK_PKE={sizes['sk_pke']}B, "
-              f"SK_KEM={sizes['sk_kem']}B, CT={sizes['ct']}B")
+        sizes = get_sizes(n, k)
+        print(f"  {level} (n={n}, k={k}): poly_bytes={sizes['poly_bytes']}B, PK={sizes['pk']}B, "
+              f"SK_PKE={sizes['sk_pke']}B, SK_KEM={sizes['sk_kem']}B, CT={sizes['ct']}B")
     print()
     
     all_passed = True

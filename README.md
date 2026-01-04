@@ -1,6 +1,6 @@
-# DLPL-DH: Post-Quantum PKE and KEM
+# DLPL: Post-Quantum PKE and KEM
 
-A post-quantum secure **Public Key Encryption (PKE)** and **Key Encapsulation Mechanism (KEM)** based on the **Discrete Logarithm Problem over Lattices (DLPL-DH)**.
+A post-quantum secure **Public Key Encryption (PKE)** and **Key Encapsulation Mechanism (KEM)** based on the **Discrete Logarithm Problem over Lattices (DLPL)**.
 
 ## Overview
 
@@ -66,10 +66,10 @@ cd c_src
 # Level 1 (128-bit security, k=2)
 make level1
 
-# Level 3 (192-bit security, k=3)
+# Level 3 (192-bit security, k=2)
 make level3
 
-# Level 5 (256-bit security, k=4)
+# Level 5 (256-bit security, k=3)
 make level5
 
 # Default (Level 1)
@@ -260,19 +260,27 @@ valgrind --leak-check=full ./test_kem
 ### Expected Test Output
 
 ```
-=== DLPL-DH PKE Tests ===
-Parameters: n=256, k=2, q=7681
-Test 1: NTT roundtrip .............. PASS
-Test 2: Polynomial multiplication .. PASS
-Test 3: Key generation ............. PASS
-Test 4: Encrypt/Decrypt ............ PASS
-Test 5: Public key serialization ... PASS
-Test 6: Secret key serialization ... PASS
-Test 7: Ciphertext serialization ... PASS
-Test 8: Zero message ............... PASS
-Test 9: Random messages (100x) ..... PASS
-=========================================
-All 9 tests PASSED!
+DLPL PKE Test Suite
+======================
+Parameter set: DLPL-256
+n=128, k=2, q=7681
+
+=== Unit Tests ===
+Testing NTT roundtrip... OK
+Testing Polynomial multiplication via NTT... OK
+Testing Block-circulant matrix inverse... OK
+Testing Key generation... OK
+Testing Encrypt/Decrypt... OK
+Testing Multiple encrypt/decrypt... OK
+Testing Decrypt with verification... OK
+Testing Serialization... OK
+Testing Constant-time compare... OK
+
+=== Results ===
+Passed: 9
+Failed: 0
+
+All tests passed!
 ```
 
 ## Quick Start
@@ -363,13 +371,14 @@ dlpl_kem_decaps(ss_receiver, &ct, &sk);
 
 ### Unified Parameters (C and Python)
 
-| Level | n | q | k | η_s | η_e | Security |
-|-------|-----|------|---|-----|-----|----------|
-| **L1** | 256 | 7681 | 2 | 3 | 3 | 128-bit |
-| **L3** | 256 | 7681 | 3 | 2 | 2 | 192-bit |
-| **L5** | 256 | 7681 | 4 | 2 | 2 | 256-bit |
+| Level | Name | n | q | k | η_s | η_e | Security |
+|-------|----------|-----|------|---|-----|-----|----------|
+| **L1** | DLPL-256 | 128 | 7681 | 2 | 4 | 4 | 128-bit |
+| **L3** | DLPL-512 | 256 | 7681 | 2 | 3 | 3 | 192-bit |
+| **L5** | DLPL-768 | 256 | 7681 | 3 | 3 | 3 | 256-bit |
+| **toy** | DLPL-Toy | 64 | 257 | 2 | 2 | 2 | (testing) |
 
-- **n**: Polynomial degree (power of 2)
+- **n**: Polynomial degree (must be power of 2 for NTT)
 - **q**: Prime modulus (NTT-friendly: q ≡ 1 mod 2n)
 - **k**: Matrix dimension (block-circulant k×k)
 - **η_s, η_e**: CBD (Centered Binomial Distribution) parameters for small elements
@@ -378,9 +387,9 @@ dlpl_kem_decaps(ss_receiver, &ct, &sk);
 
 | Level | Public Key | Secret Key (KEM) | Ciphertext | Shared Secret |
 |-------|------------|------------------|------------|---------------|
-| L1 | 3,328 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
-| L3 | 7,488 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
-| L5 | 13,312 bytes | 16,704 bytes | 6,688 bytes | 32 bytes |
+| L1 | 1,664 bytes | 2,560 bytes | 864 bytes | 32 bytes |
+| L3 | 3,328 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
+| L5 | 7,488 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
 
 *Note: Uses Kyber-style bit-packing (13 bits/coefficient for q=7681) for compact serialization.*
 
@@ -710,7 +719,7 @@ $$\text{BC}([A_0, \ldots, A_{k-1}]) = \begin{pmatrix} A_0 & A_1 & \cdots & A_{k-
 
 **Key property**: $\text{BC}_k(R_q)$ is a **commutative ring** — matrix multiplication is commutative within this subset.
 
-### DLPL-DH PKE Scheme
+### DLPL PKE Scheme
 
 #### Key Generation
 ```
@@ -760,7 +769,7 @@ $$
 = (r \cdot t + d) \cdot r^{-1} = \text{shared}
 $$
 
-### DLPL-DH KEM (Fujisaki-Okamoto Transform)
+### DLPL KEM (Fujisaki-Okamoto Transform)
 
 The KEM provides **IND-CCA2** security by applying the FO transform to the PKE:
 
@@ -841,23 +850,23 @@ where $r$ is a random invertible element.
 **PKE Performance:**
 | Level | n | k | q | KeyGen | Encrypt | Decrypt |
 |-------|-----|---|-------|--------|---------|---------|
-| L1 | 256 | 2 | 7681 | 2.21 ms (454 ops/s) | 3.37 ms (297 ops/s) | 2.16 ms (463 ops/s) |
-| L3 | 256 | 3 | 7681 | 7.27 ms (138 ops/s) | 12.61 ms (79 ops/s) | 6.14 ms (163 ops/s) |
-| L5 | 256 | 4 | 7681 | 14.45 ms (69 ops/s) | 26.42 ms (38 ops/s) | 12.72 ms (79 ops/s) |
+| L1 | 128 | 2 | 7681 | 0.37 ms (2733 ops/s) | 0.67 ms (1504 ops/s) | 0.30 ms (3376 ops/s) |
+| L3 | 256 | 2 | 7681 | 0.78 ms (1288 ops/s) | 1.57 ms (638 ops/s) | 0.72 ms (1387 ops/s) |
+| L5 | 256 | 3 | 7681 | 2.57 ms (389 ops/s) | 4.86 ms (206 ops/s) | 2.39 ms (419 ops/s) |
 
 **KEM Performance:**
 | Level | n | k | q | KeyGen | Encaps | Decaps |
 |-------|-----|---|-------|--------|--------|--------|
-| L1 | 256 | 2 | 7681 | 3.92 ms (255 ops/s) | 4.02 ms (249 ops/s) | 5.94 ms (168 ops/s) |
-| L3 | 256 | 3 | 7681 | 10.42 ms (96 ops/s) | 12.48 ms (80 ops/s) | 22.16 ms (45 ops/s) |
-| L5 | 256 | 4 | 7681 | 15.82 ms (63 ops/s) | 26.59 ms (38 ops/s) | 38.43 ms (26 ops/s) |
+| L1 | 128 | 2 | 7681 | 0.56 ms (1785 ops/s) | 0.86 ms (1158 ops/s) | 1.26 ms (797 ops/s) |
+| L3 | 256 | 2 | 7681 | 1.10 ms (906 ops/s) | 1.85 ms (542 ops/s) | 2.73 ms (367 ops/s) |
+| L5 | 256 | 3 | 7681 | 3.44 ms (291 ops/s) | 6.38 ms (157 ops/s) | 9.05 ms (111 ops/s) |
 
 **Sizes (with Kyber-style bit-packing):**
 | Level | Public Key | Secret Key (PKE) | Secret Key (KEM) | Ciphertext | Shared Secret |
 |-------|------------|------------------|------------------|------------|---------------|
-| L1 | 3,328 bytes | 832 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
-| L3 | 7,488 bytes | 1,248 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
-| L5 | 13,312 bytes | 1,664 bytes | 16,704 bytes | 6,688 bytes | 32 bytes |
+| L1 | 1,664 bytes | 832 bytes | 2,560 bytes | 864 bytes | 32 bytes |
+| L3 | 3,328 bytes | 1,664 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
+| L5 | 7,488 bytes | 2,496 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
 
 ### Python Implementation Benchmarks
 
@@ -865,26 +874,27 @@ where $r$ is a random invertible element.
 
 | Level | n | k | KeyGen | Encrypt | Decrypt |
 |-------|-----|---|--------|---------|---------|
-| toy | 64 | 2 | ~166 ms | ~112 ms | ~18 ms |
-| L1 | 256 | 2 | ~261 ms | ~434 ms | ~93 ms |
-| L3 | 256 | 3 | ~290 ms | ~465 ms | ~132 ms |
-| L5 | 256 | 4 | ~620 ms | ~1216 ms | ~345 ms |
+| toy | 64 | 2 | ~41 ms | ~29 ms | ~10 ms |
+| L1 | 128 | 2 | ~34 ms | ~42 ms | ~14 ms |
+| L3 | 256 | 2 | ~99 ms | ~133 ms | ~44 ms |
+| L5 | 256 | 3 | ~132 ms | ~166 ms | ~58 ms |
 
 **KEM Benchmarks** (single-threaded Python, NumPy):
 
 | Level | n | k | KeyGen | Encaps | Decaps |
 |-------|-----|---|--------|--------|--------|
-| L1 | 256 | 2 | ~476 ms | ~281 ms | ~423 ms |
-| L3 | 256 | 3 | ~375 ms | ~391 ms | ~471 ms |
-| L5 | 256 | 4 | ~850 ms | ~1137 ms | ~1219 ms |
+| toy | 64 | 2 | ~21 ms | ~16 ms | ~33 ms |
+| L1 | 128 | 2 | ~34 ms | ~30 ms | ~46 ms |
+| L3 | 256 | 2 | ~95 ms | ~92 ms | ~137 ms |
+| L5 | 256 | 3 | ~128 ms | ~123 ms | ~193 ms |
 
 **Python Sizes (with Kyber-style bit-packing):**
 
 | Level | Public Key | Secret Key (KEM) | Ciphertext | Shared Secret |
 |-------|------------|------------------|------------|---------------|
-| L1 | 3,328 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
-| L3 | 7,488 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
-| L5 | 13,312 bytes | 16,704 bytes | 6,688 bytes | 32 bytes |
+| L1 | 1,664 bytes | 2,560 bytes | 864 bytes | 32 bytes |
+| L3 | 3,328 bytes | 5,056 bytes | 1,696 bytes | 32 bytes |
+| L5 | 7,488 bytes | 10,048 bytes | 3,776 bytes | 32 bytes |
 
 Note: Performance can be improved 10-100x with:
 - C/Rust implementation

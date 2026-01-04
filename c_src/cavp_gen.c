@@ -1,7 +1,7 @@
 /**
  * @file cavp_gen.c
  * @brief CAVP (Cryptographic Algorithm Validation Program) Test Vector Generator
- *        for DLPL-DH PKE and KEM
+ *        for DLPL PKE and KEM
  * 
  * Generates Known Answer Tests (KAT) in NIST format for:
  * - Key Generation
@@ -120,8 +120,8 @@ static void generate_pke_kat(const char *filename, int num_vectors) {
         return;
     }
     
-    fprintf(f, "# DLPL-DH-PKE Known Answer Tests\n");
-    fprintf(f, "# Algorithm: DLPL-DH-PKE-%d\n", DLPL_N);
+    fprintf(f, "# DLPL-PKE Known Answer Tests\n");
+    fprintf(f, "# Algorithm: DLPL-PKE-%d\n", DLPL_N);
     fprintf(f, "# Parameters: n=%d, k=%d, q=%d, log_q=%d\n", DLPL_N, DLPL_K, DLPL_Q, DLPL_LOGQ);
     fprintf(f, "# Encoding: Kyber-style bit-packing (%d bits/coefficient)\n", DLPL_LOGQ);
     fprintf(f, "# Sizes: pk=%lu, sk=%lu, ct=%lu bytes\n", 
@@ -213,8 +213,8 @@ static void generate_kem_kat(const char *filename, int num_vectors) {
         return;
     }
     
-    fprintf(f, "# DLPL-DH-KEM Known Answer Tests\n");
-    fprintf(f, "# Algorithm: DLPL-DH-KEM-%d\n", DLPL_N);
+    fprintf(f, "# DLPL-KEM Known Answer Tests\n");
+    fprintf(f, "# Algorithm: DLPL-KEM-%d\n", DLPL_N);
     fprintf(f, "# Parameters: n=%d, k=%d, q=%d, log_q=%d\n", DLPL_N, DLPL_K, DLPL_Q, DLPL_LOGQ);
     fprintf(f, "# Encoding: Kyber-style bit-packing (%d bits/coefficient)\n", DLPL_LOGQ);
     fprintf(f, "# Sizes: pk=%lu, sk=%lu, ct=%lu, ss=%d bytes\n", 
@@ -305,7 +305,7 @@ static void generate_intermediate_values(const char *filename) {
         return;
     }
     
-    fprintf(f, "# DLPL-DH Intermediate Value Tests\n");
+    fprintf(f, "# DLPL Intermediate Value Tests\n");
     fprintf(f, "# For implementation debugging and validation\n");
     fprintf(f, "# Parameters: n=%d, k=%d, q=%d\n\n", DLPL_N, DLPL_K, DLPL_Q);
     
@@ -412,7 +412,7 @@ static void generate_json_kat(const char *filename, int num_vectors) {
     }
     
     fprintf(f, "{\n");
-    fprintf(f, "  \"algorithm\": \"DLPL-DH-KEM-%d\",\n", DLPL_N);
+    fprintf(f, "  \"algorithm\": \"DLPL-KEM-%d\",\n", DLPL_N);
     fprintf(f, "  \"parameters\": {\n");
     fprintf(f, "    \"n\": %d,\n", DLPL_N);
     fprintf(f, "    \"k\": %d,\n", DLPL_K);
@@ -494,7 +494,7 @@ static void generate_json_kat(const char *filename, int num_vectors) {
  * ========================================================================== */
 
 static void print_usage(const char *prog) {
-    printf("DLPL-DH CAVP Test Vector Generator\n");
+    printf("DLPL CAVP Test Vector Generator\n");
     printf("===================================\n\n");
     printf("Usage: %s [options]\n\n", prog);
     printf("Options:\n");
@@ -556,7 +556,7 @@ int main(int argc, char *argv[]) {
     /* Initialize NTT tables */
     ntt_init();
     
-    printf("DLPL-DH CAVP Test Vector Generator\n");
+    printf("DLPL CAVP Test Vector Generator\n");
     printf("===================================\n");
     printf("Parameters: n=%d, k=%d, q=%d, log_q=%d\n", DLPL_N, DLPL_K, DLPL_Q, DLPL_LOGQ);
     printf("Encoding: Kyber-style bit-packing (%d bits/coefficient)\n", DLPL_LOGQ);

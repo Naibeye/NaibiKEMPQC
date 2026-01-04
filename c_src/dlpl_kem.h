@@ -1,6 +1,6 @@
 /**
  * @file dlpl_kem.h
- * @brief DLPL-DH Key Encapsulation Mechanism (KEM)
+ * @brief DLPL Key Encapsulation Mechanism (KEM)
  * 
  * Implements IND-CCA2 secure KEM using Fujisaki-Okamoto transform
  * applied to the underlying IND-CPA PKE scheme.

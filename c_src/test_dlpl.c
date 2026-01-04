@@ -1,6 +1,6 @@
 /**
  * @file test_dlpl.c
- * @brief Test program for DLPL-DH PKE scheme
+ * @brief Test program for DLPL PKE scheme
  */
 
 #define _POSIX_C_SOURCE 199309L
@@ -345,7 +345,7 @@ static void run_benchmark(void) {
  * ========================================================================== */
 
 int main(int argc, char *argv[]) {
-    printf("DLPL-DH PKE Test Suite\n");
+    printf("DLPL PKE Test Suite\n");
     printf("======================\n");
     printf("Parameter set: %s\n", dlpl_get_name());
     printf("n=%d, k=%d, q=%d\n\n", DLPL_N, DLPL_K, DLPL_Q);

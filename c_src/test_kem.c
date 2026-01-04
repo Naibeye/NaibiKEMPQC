@@ -1,6 +1,6 @@
 /**
  * @file test_kem.c
- * @brief Test suite for DLPL-DH KEM
+ * @brief Test suite for DLPL KEM
  */
 
 #include <stdio.h>
@@ -269,7 +269,7 @@ int main(int argc, char *argv[]) {
         }
     }
     
-    printf("DLPL-DH KEM Test Suite\n");
+    printf("DLPL KEM Test Suite\n");
     printf("======================\n");
     printf("Parameter set: %s\n", dlpl_kem_get_name());
     printf("n=%d, k=%d, q=%d\n\n", DLPL_N, DLPL_K, DLPL_Q);

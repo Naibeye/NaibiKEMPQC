@@ -1,5 +1,5 @@
 """
-PKE Scheme Based on DLPL-DH (Discrete Logarithm Problem over Lattices)
+PKE Scheme Based on DLPL (Discrete Logarithm Problem over Lattices)
 ======================================================================
 
 This implementation follows the PKE scheme described in the paper:
@@ -664,29 +664,29 @@ class SecurityParameters:
 SECURITY_LEVELS: Dict[str, SecurityParameters] = {
     "L1": SecurityParameters(
         name="DLPL-256 (NIST L1)",
-        n=256,
-        q=7681,      # 7681 ≡ 1 (mod 512), NTT-friendly for n=256
+        n=128,
+        q=7681,      # 7681 ≡ 1 (mod 256), NTT-friendly
         k=2,
-        eta_s=3,
-        eta_e=3,
+        eta_s=4,
+        eta_e=4,
         security_bits=128
     ),
     "L3": SecurityParameters(
-        name="DLPL-384 (NIST L3)",
+        name="DLPL-512 (NIST L3)",
         n=256,
-        q=7681,      # 7681 ≡ 1 (mod 512), NTT-friendly for n=256
-        k=3,
-        eta_s=2,
-        eta_e=2,
+        q=7681,      # 7681 ≡ 1 (mod 512), NTT-friendly
+        k=2,
+        eta_s=3,
+        eta_e=3,
         security_bits=192
     ),
     "L5": SecurityParameters(
-        name="DLPL-1024 (NIST L5)",
+        name="DLPL-768 (NIST L5)",
         n=256,
-        q=7681,      # 7681 ≡ 1 (mod 512), NTT-friendly for n=256
-        k=4,
-        eta_s=2,
-        eta_e=2,
+        q=7681,      # 7681 ≡ 1 (mod 512), NTT-friendly
+        k=3,
+        eta_s=3,
+        eta_e=3,
         security_bits=256
     ),
     "toy": SecurityParameters(
@@ -1789,7 +1789,7 @@ class BlockCirculantMatrix:
 
 class DLPL_PKE:
     """
-    Public Key Encryption scheme based on DLPL-DH.
+    Public Key Encryption scheme based on DLPL.
     
     Supports NIST security levels L1, L3, L5 through SecurityParameters.
     
@@ -2264,7 +2264,7 @@ class DLPL_PKE_Full:
 
 class DLPL_KEM:
     """
-    Key Encapsulation Mechanism based on DLPL-DH PKE.
+    Key Encapsulation Mechanism based on DLPL PKE.
     
     Uses the Fujisaki-Okamoto (FO) transform to achieve IND-CCA2 security
     from the underlying IND-CPA PKE scheme.
@@ -2650,7 +2650,7 @@ class DLPL_KEM:
 def test_kem():
     """Test KEM functionality."""
     print("=" * 60)
-    print("Testing DLPL-DH KEM (Fujisaki-Okamoto Transform)")
+    print("Testing DLPL KEM (Fujisaki-Okamoto Transform)")
     print("=" * 60)
     
     for level in ["toy", "L1"]:
@@ -2991,7 +2991,7 @@ def test_poly_inverse():
 def test_pke():
     """Test the PKE scheme with toy parameters."""
     print("\n" + "=" * 60)
-    print("Testing DLPL-DH PKE Scheme")
+    print("Testing DLPL PKE Scheme")
     print("=" * 60)
     
     # Use toy parameters for fast testing
@@ -3081,7 +3081,7 @@ def benchmark_pke():
     import time
     
     print("\n" + "=" * 60)
-    print("Benchmarking DLPL-DH PKE Scheme")
+    print("Benchmarking DLPL PKE Scheme")
     print("=" * 60)
     
     results = []
@@ -3172,7 +3172,7 @@ def benchmark_ntt_vs_naive():
 if __name__ == "__main__":
     # Run all tests
     print("\n" + "=" * 70)
-    print("  DLPL-DH PKE/KEM SCHEME - COMPREHENSIVE TEST SUITE")
+    print("  DLPL PKE/KEM SCHEME - COMPREHENSIVE TEST SUITE")
     print("=" * 70)
     
     all_passed = True

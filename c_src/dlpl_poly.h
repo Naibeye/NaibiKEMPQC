@@ -1,6 +1,6 @@
 /**
  * @file dlpl_poly.h
- * @brief Polynomial and matrix operations for DLPL-DH PKE
+ * @brief Polynomial and matrix operations for DLPL PKE
  */
 
 #ifndef DLPL_POLY_H

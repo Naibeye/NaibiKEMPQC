@@ -1,6 +1,6 @@
 /**
  * @file dlpl_ntt.c
- * @brief Optimized NTT implementation for DLPL-DH PKE
+ * @brief Optimized NTT implementation for DLPL PKE
  * 
  * Uses negacyclic NTT for computing polynomial multiplication 
  * in Z_q[x]/(x^n + 1).

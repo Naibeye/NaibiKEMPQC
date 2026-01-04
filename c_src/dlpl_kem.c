@@ -1,6 +1,6 @@
 /**
  * @file dlpl_kem.c
- * @brief DLPL-DH Key Encapsulation Mechanism implementation
+ * @brief DLPL Key Encapsulation Mechanism implementation
  */
 
 #include "dlpl_kem.h"

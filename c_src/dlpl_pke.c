@@ -1,6 +1,6 @@
 /**
  * @file dlpl_pke.c
- * @brief DLPL-DH PKE scheme implementation
+ * @brief DLPL PKE scheme implementation
  */
 
 #include "dlpl_pke.h"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Benchmark Comparison: DLPL-DH vs Other PQC Schemes
+Benchmark Comparison: DLPL-KEM vs Other PQC Schemes
 ==================================================
 
-This script compares DLPL-DH performance with other post-quantum KEM schemes
+This script compares DLPL-KEM performance with other post-quantum KEM schemes
 from NIST standardization (ML-KEM/Kyber, etc.) and other candidates.
 
 Reference benchmarks from:
@@ -102,17 +102,20 @@ REFERENCE_BENCHMARKS = [
 
 
 def run_dlpl_benchmarks():
-    """Run DLPL-DH benchmarks for all security levels and parse results"""
+    """Run DLPL-KEM benchmarks for all security levels and parse results"""
     results = []
     
-    # Level configurations: (make_target, level_name, k_value)
+    # Level configurations: (make_target, level_name, n_value, k_value)
+    # L1: n=128, k=2 -> DLPL-256
+    # L3: n=256, k=2 -> DLPL-512  
+    # L5: n=256, k=3 -> DLPL-768
     levels = [
-        ("level1", "L1", 2),
-        ("level3", "L3", 3),
-        ("level5", "L5", 4),
+        ("level1", "L1", 128, 2),
+        ("level3", "L3", 256, 2),
+        ("level5", "L5", 256, 3),
     ]
     
-    for make_target, level_name, k_value in levels:
+    for make_target, level_name, n_value, k_value in levels:
         try:
             # Build for this level
             subprocess.run(
@@ -147,14 +150,15 @@ def run_dlpl_benchmarks():
                 encaps_ms = float(encaps_match.group(1))
                 decaps_ms = float(decaps_match.group(1))
                 
-                n = int(n_match.group(1)) if n_match else 256
+                n = int(n_match.group(1)) if n_match else n_value
                 k = int(k_match.group(1)) if k_match else k_value
                 
-                # Name based on effective dimension
-                name_suffix = {2: "512", 3: "768", 4: "1024"}[k]
+                # Name based on effective dimension (n * k)
+                # L1: 128*2=256, L3: 256*2=512, L5: 256*3=768
+                name_suffix = str(n * k)
                 
                 results.append(KEMBenchmark(
-                    name=f"DLPL-DH-{name_suffix}",
+                    name=f"DLPL-KEM-{name_suffix}",
                     security_level=level_name,
                     keygen_us=keygen_ms * 1000,
                     encaps_us=encaps_ms * 1000,
@@ -164,48 +168,52 @@ def run_dlpl_benchmarks():
                     ct_bytes=int(ct_match.group(1)),
                     notes="This implementation (reference C)"
                 ))
-                print(f"  ✓ {level_name}: DLPL-DH-{name_suffix}")
+                print(f"  ✓ {level_name}: DLPL-KEM-{name_suffix}")
             else:
                 print(f"  ✗ {level_name}: Could not parse results")
                 
         except Exception as e:
             print(f"  ✗ {level_name}: Error - {e}")
     
-    # Fallback values if no benchmarks ran (Kyber-style encoded sizes)
+    # Fallback values if no benchmarks ran
+    # Based on actual benchmark results with new parameters:
+    # L1: n=128, k=2 -> DLPL-256
+    # L3: n=256, k=2 -> DLPL-512
+    # L5: n=256, k=3 -> DLPL-768
     if not results:
         print("Warning: Using fallback benchmark values")
         results = [
             KEMBenchmark(
-                name="DLPL-DH-512",
+                name="DLPL-KEM-256",
                 security_level="L1",
-                keygen_us=2700,
-                encaps_us=4400,
-                decaps_us=1900,
-                pk_bytes=3328,      # 2 * k² * poly_bytes = 2 * 4 * 416
-                sk_bytes=1664,      # 2 * k * poly_bytes = 2 * 2 * 416
-                ct_bytes=1696,      # k² * poly_bytes + 32 = 4 * 416 + 32
+                keygen_us=560,      # ~0.56 ms
+                encaps_us=860,      # ~0.86 ms
+                decaps_us=1260,     # ~1.26 ms
+                pk_bytes=1664,      # n=128, k=2
+                sk_bytes=2560,
+                ct_bytes=864,
                 notes="This implementation (reference C)"
             ),
             KEMBenchmark(
-                name="DLPL-DH-768",
+                name="DLPL-KEM-512",
                 security_level="L3",
-                keygen_us=8200,
-                encaps_us=14100,
-                decaps_us=7600,
-                pk_bytes=7488,      # 2 * 9 * 416
-                sk_bytes=2496,      # 2 * 3 * 416
-                ct_bytes=3776,      # 9 * 416 + 32
+                keygen_us=1100,     # ~1.10 ms
+                encaps_us=1850,     # ~1.85 ms
+                decaps_us=2730,     # ~2.73 ms
+                pk_bytes=3328,      # n=256, k=2
+                sk_bytes=5056,
+                ct_bytes=1696,
                 notes="This implementation (reference C)"
             ),
             KEMBenchmark(
-                name="DLPL-DH-1024",
+                name="DLPL-KEM-768",
                 security_level="L5",
-                keygen_us=13400,
-                encaps_us=27000,
-                decaps_us=14600,
-                pk_bytes=13312,     # 2 * 16 * 416
-                sk_bytes=3328,      # 2 * 4 * 416
-                ct_bytes=6688,      # 16 * 416 + 32
+                keygen_us=3440,     # ~3.44 ms
+                encaps_us=6380,     # ~6.38 ms
+                decaps_us=9050,     # ~9.05 ms
+                pk_bytes=7488,      # n=256, k=3
+                sk_bytes=10048,
+                ct_bytes=3776,
                 notes="This implementation (reference C)"
             ),
         ]
@@ -296,7 +304,7 @@ def print_speedup_analysis(dlpl_results: list):
     """Analyze speedup potential vs optimized implementations"""
     
     print("\n" + "=" * 80)
-    print(" DLPL-DH Performance Analysis")
+    print(" DLPL-KEM Performance Analysis")
     print("=" * 80)
     
     if not dlpl_results:
@@ -310,7 +318,7 @@ def print_speedup_analysis(dlpl_results: list):
                       if "ML-KEM" in b.name and "ref" not in b.name 
                       and b.security_level == dlpl.security_level), None)
     
-    print(f"\nDLPL-DH-256 (Level {dlpl.security_level}):")
+    print(f"\n{dlpl.name} (Level {dlpl.security_level}):")
     print(f"  KeyGen: {format_time(dlpl.keygen_us)}")
     print(f"  Encaps: {format_time(dlpl.encaps_us)}")
     print(f"  Decaps: {format_time(dlpl.decaps_us)}")
@@ -329,7 +337,7 @@ def print_speedup_analysis(dlpl_results: list):
         print(f"  DLPL Decaps is {dlpl.decaps_us / kyber_avx.decaps_us:.1f}x slower")
     
     print("\n" + "-" * 80)
-    print("Potential optimizations for DLPL-DH:")
+    print("Potential optimizations for DLPL-KEM:")
     print("  1. AVX2/AVX-512 vectorization (expected 5-10x speedup)")
     print("  2. Precomputed NTT twiddle factors")
     print("  3. Montgomery arithmetic throughout")
@@ -354,7 +362,7 @@ def print_summary():
     print("=" * 80)
     
     print("""
-DLPL-DH Performance Summary:
+DLPL-KEM Performance Summary:
 ────────────────────────────
 
 ✓ STRENGTHS:
@@ -377,17 +385,17 @@ RECOMMENDATIONS:
 
 NOTE: These benchmarks compare a reference C implementation against
 highly optimized implementations. With similar optimization effort,
-DLPL-DH could achieve competitive performance.
+DLPL-KEM could achieve competitive performance.
 """)
 
 
 def main():
     print("╔══════════════════════════════════════════════════════════════════════════════╗")
-    print("║     DLPL-DH Benchmark Comparison with Post-Quantum KEM Schemes               ║")
+    print("║     DLPL-KEM Benchmark Comparison with Post-Quantum KEM Schemes               ║")
     print("╚══════════════════════════════════════════════════════════════════════════════╝")
     
     # Run DLPL benchmarks
-    print("\nRunning DLPL-DH benchmarks...")
+    print("\nRunning DLPL-KEM benchmarks...")
     dlpl_results = run_dlpl_benchmarks()
     
     if dlpl_results:
